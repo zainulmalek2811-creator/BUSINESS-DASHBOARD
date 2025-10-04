@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Business Dashboard — Single-file HTML + JS</title>
+  <meta name="description" content="Single-file HTML dashboard with embedded CSS and JS, monthly metrics, KPIs, visual indicators, and BI insights." />
+
+  <style>
+    :root{--bg:#0f172a;--card:#0b1220;--muted:#94a3b8;--text:#e6eef8;--accent:#7c3aed;--success:#22c55e;--danger:#ef4444;--glass:rgba(255,255,255,0.03);--radius:14px;--gap:1rem;--transition:200ms cubic-bezier(.2,.9,.3,1);}
+    [data-theme="light"]{--bg:#f7fafc;--card:#ffffff;--muted:#475569;--text:#0b1220;--accent:#6d28d9;--success:#16a34a;--danger:#dc2626;--glass:rgba(11,18,32,0.03);}
+    *{box-sizing:border-box} html,body{height:100%} body{margin:0;font-family:Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; background:var(--bg); color:var(--text);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;padding:2rem;transition:background var(--transition), color var(--transition);}
+
+    .container{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:1fr;gap:var(--gap);}
+    header{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem;}
+    .brand{display:flex;align-items:center;gap:0.75rem;}
+    .logo{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#34d399);display:grid;place-items:center;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,0.25)}
+    h1{font-size:1.25rem;margin:0} p.lead{margin:0;font-size:0.95rem;color:var(--muted)}
+
+    .card{background:var(--card);padding:1rem;border-radius:var(--radius);box-shadow:0 6px 20px rgba(2,6,23,0.45);transition:transform var(--transition), box-shadow var(--transition);}
+    .card:hover{transform:translateY(-6px)}
+
+    .controls{display:flex;gap:0.5rem;align-items:center} .btn{border:0;padding:0.5rem 0.7rem;border-radius:10px;background:var(--glass);color:var(--text);cursor:pointer;transition:all var(--transition);font-weight:600}
+    .btn.primary{background:linear-gradient(90deg,var(--accent),#06b6d4);color:white} .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04)}
+
+    input[type="text"], input[type="number"]{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:0.6rem;border-radius:10px;color:var(--text);outline:none;min-width:0;}
+
+    .dashboard-kpis{display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:1rem;}
+    .kpi-card{flex:1 1 180px;background:var(--card);padding:0.75rem;border-radius:var(--radius);display:flex;justify-content:space-between;align-items:center;box-shadow:0 4px 12px rgba(0,0,0,0.3);}
+    .kpi-value{font-weight:700;font-size:1.25rem}
+
+    .metrics-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:0.75rem;margin-top:0.5rem}
+    .metric-card{background:rgba(255,255,255,0.03);padding:0.75rem;border-radius:10px;display:flex;flex-direction:column;gap:0.25rem;position:relative;transition:0.2s;}
+    .metric-card div{display:flex;justify-content:space-between;} .metric-card h4{margin:0;font-size:1rem;color:var(--accent)}
+    .metric-card .delete-btn{position:absolute;top:5px;right:5px;background:var(--danger);color:white;border:none;padding:0.25rem 0.5rem;border-radius:6px;cursor:pointer;font-size:0.75rem}
+
+    .kpi-section{display:flex;flex-direction:column;gap:0.5rem;background:rgba(255,255,255,0.03);padding:0.75rem;border-radius:10px;margin-top:1rem;}
+    .kpi-section div{display:flex;justify-content:space-between;font-weight:600;}
+
+    .positive{color:var(--success);} .negative{color:var(--danger);}
+  </style>
+</head>
+<body data-theme="dark">
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">BD</div>
+        <div>
+          <h1>Business Dashboard</h1>
+          <p class="lead">Monthly Metrics & KPIs</p>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="btn" id="themeToggle" aria-pressed="false">Toggle theme</button>
+      </div>
+    </header>
+
+    <div class="dashboard-kpis">
+      <div class="kpi-card"><span>Total Revenue</span><span id="kpiRevenue" class="kpi-value">0</span></div>
+      <div class="kpi-card"><span>Avg Burn Rate</span><span id="kpiBurn" class="kpi-value">0</span></div>
+      <div class="kpi-card"><span>Runway (mo)</span><span id="kpiRunway" class="kpi-value">0</span></div>
+      <div class="kpi-card"><span>Customer Growth</span><span id="kpiGrowth" class="kpi-value">0</span></div>
+      <div class="kpi-card"><span>Revenue Trend</span><span id="kpiRevenueTrend" class="kpi-value">0</span></div>
+    </div>
+
+    <section class="card">
+      <h2 style="margin:0 0 0.5rem 0">Add Monthly Metrics</h2>
+      <form id="metricForm" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center">
+        <input type="text" id="month" placeholder="Month/Period" required>
+        <input type="number" id="mrr" placeholder="MRR" required>
+        <input type="number" id="newCustomers" placeholder="New Customers" required>
+        <input type="number" id="churn" placeholder="Customer Churn" required>
+        <input type="number" id="expenses" placeholder="Operating Expenses" required>
+        <input type="number" id="cashBalance" placeholder="Cash Balance" required>
+        <button class="btn primary" type="submit">Add Entry</button>
+      </form>
+
+      <div id="metricsContainer" class="metrics-grid"></div>
+    </section>
+
+    <!-- Descriptive & Diagnostic sections -->
+    <section class="card" id="descriptiveSection">
+      <h2>Descriptive Insights</h2>
+      <div id="historicalMetrics"></div>
+    </section>
+
+    <section class="card" id="diagnosticSection">
+      <h2>Diagnostic Insights</h2>
+      <div id="diagnosticInsights"></div>
+    </section>
+
+  </div>
+
+  <script>
+    const $=(s,r=document)=>r.querySelector(s);
+
+    // Theme toggle
+    const themeToggle = $('#themeToggle');
+    function setTheme(t){document.body.setAttribute('data-theme',t);themeToggle.setAttribute('aria-pressed',String(t==='light'));localStorage.setItem('sf:theme',t);}
+    themeToggle.addEventListener('click',()=>{const next=document.body.getAttribute('data-theme')==='dark'?'light':'dark';setTheme(next);});
+    (function(){const saved=localStorage.getItem('sf:theme');if(saved)setTheme(saved);})();
+
+    const metricForm = $('#metricForm');
+    const metricsContainer = $('#metricsContainer');
+    const kpiRevenue = $('#kpiRevenue');
+    const kpiBurn = $('#kpiBurn');
+    const kpiRunway = $('#kpiRunway');
+    const kpiGrowth = $('#kpiGrowth');
+    const kpiRevenueTrend = $('#kpiRevenueTrend');
+
+    function loadMetrics(){const raw=localStorage.getItem('sf:metrics');return raw?JSON.parse(raw):[];}
+    function saveMetrics(data){localStorage.setItem('sf:metrics',JSON.stringify(data));}
+
+    function calculateKPIs(metrics){
+      if(metrics.length===0) return {revenue:0,burn:0,runway:0,growth:0,revTrend:'0'};
+      const revenue = metrics.reduce((sum,m)=>sum+m.mrr,0);
+      const burn = metrics.reduce((sum,m)=>sum+m.expenses,0)/metrics.length;
+      const cash = metrics[0].cashBalance;
+      const runway = burn>0? (cash/burn).toFixed(1) : '∞';
+      const growth = metrics.length>1? ((metrics[0].newCustomers - metrics[metrics.length-1].newCustomers)/metrics[metrics.length-1].newCustomers*100).toFixed(1)+'%' : '0%';
+      const revTrend = metrics.length>1? (metrics[0].mrr>=metrics[metrics.length-1].mrr?'Growing':'Declining') : '0';
+      return {revenue,burn:burn.toFixed(0),runway,growth,revTrend};
+    }
+
+    // Render metrics cards
+    function renderMetrics(){
+      const metrics=loadMetrics();
+      metricsContainer.innerHTML='';
+      metrics.forEach((m,index)=>{
+        const card=document.createElement('div');
+        card.className='metric-card';
+        card.innerHTML=`
+          <button class='delete-btn' data-index='${index}'>Del</button>
+          <h4>${m.month}</h4>
+          <div><span>MRR:</span><span>${m.mrr}</span></div>
+          <div><span>New Customers:</span><span>${m.newCustomers}</span></div>
+          <div><span>Churn:</span><span>${m.churn}</span></div>
+          <div><span>Expenses:</span><span>${m.expenses}</span></div>
+          <div><span>Cash Balance:</span><span>${m.cashBalance}</span></div>
+        `;
+        metricsContainer.appendChild(card);
+      });
+
+      updateKPIs();
+      renderDescriptive();
+      renderDiagnostic();
+    }
+
+    // Update KPI values
+    function updateKPIs(){
+      const metrics=loadMetrics();
+      const k=calculateKPIs(metrics);
+      kpiRevenue.textContent=k.revenue;
+      kpiBurn.textContent=k.burn;
+      kpiRunway.textContent=k.runway;
+      kpiGrowth.textContent=k.growth;
+      kpiRevenueTrend.textContent=k.revTrend;
+
+      kpiRunway.className='kpi-value '+(k.runway>3?'positive':'negative');
+      kpiBurn.className='kpi-value '+(k.burn<k.revenue?'positive':'negative');
+    }
+
+    // Descriptive: show historical metrics
+    function renderDescriptive() {
+      const metrics = loadMetrics();
+      const container = $('#historicalMetrics');
+      container.innerHTML = '';
+      if(metrics.length === 0){
+        container.textContent = 'No historical data yet.';
+        return;
+      }
+      metrics.slice(0,12).reverse().forEach(m => {
+        const row = document.createElement('div');
+        row.style.display = 'flex';
+        row.style.justifyContent = 'space-between';
+        row.style.gap = '1rem';
+        row.style.padding = '0.25rem 0';
+        row.innerHTML = `
+          <span>${m.month}</span>
+          <span>MRR: ${m.mrr}</span>
+          <span>New Customers: ${m.newCustomers}</span>
+          <span>Churn: ${m.churn}</span>
+          <span>Expenses: ${m.expenses}</span>
+          <span>Cash: ${m.cashBalance}</span>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    // Diagnostic: explain revenue changes
+    function renderDiagnostic() {
+      const metrics = loadMetrics();
+      const container = $('#diagnosticInsights');
+      container.innerHTML = '';
+      if(metrics.length < 2){
+        container.textContent = 'Add at least 2 months of data to see diagnostic insights.';
+        return;
+      }
+      const latest = metrics[0];
+      const previous = metrics[1];
+      let insight = '';
+      if(latest.mrr < previous.mrr){
+        insight = `Revenue dropped from ${previous.mrr} to ${latest.mrr}, likely due to churn (${latest.churn} customers lost).`;
+      } else if(latest.mrr > previous.mrr){
+        insight = `Revenue increased from ${previous.mrr} to ${latest.mrr}, driven by ${latest.newCustomers} new customers.`;
+      } else {
+        insight = `Revenue remained stable at ${latest.mrr}.`;
+      }
+      const p = document.createElement('p');
+      p.textContent = insight;
+      container.appendChild(p);
+    }
+
+    // Form submission
+    metricForm.addEventListener('submit',e=>{
+      e.preventDefault();
+      const month=$('#month').value.trim();
+      const mrr=Number($('#mrr').value); 
+      const newCustomers=Number($('#newCustomers').value);
+      const churn=Number($('#churn').value); 
+      const expenses=Number($('#expenses').value); 
+      const cashBalance=Number($('#cashBalance').value);
+      if(!month || isNaN(mrr)||isNaN(newCustomers)||isNaN(churn)||isNaN(expenses)||isNaN(cashBalance)){
+        alert('Please fill all fields with valid numbers'); 
+        return;
+      }
+      const entry={month,mrr,newCustomers,churn,expenses,cashBalance};
+      const metrics=loadMetrics(); 
+      metrics.unshift(entry); 
+      saveMetrics(metrics); 
+      renderMetrics(); 
+      metricForm.reset();
+    });
+
+    // Delete metrics
+    metricsContainer.addEventListener('click',e=>{
+      if(e.target.classList.contains('delete-btn')){
+        const idx=Number(e.target.dataset.index);
+        const metrics=loadMetrics(); 
+        metrics.splice(idx,1); 
+        saveMetrics(metrics); 
+        renderMetrics();
+      }
+    });
+
+    renderMetrics();
+  </script>
+</body>
+</html>
